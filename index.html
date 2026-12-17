@@ -1,0 +1,220 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GEO QUIZ</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#0b1020;
+ color:white;
+ min-height:100vh;
+}
+header{
+ padding:22px;
+ text-align:center;
+ background:#131d35;
+ border-bottom:1px solid #293653;
+}
+header h1{margin:0;color:#55d6ff;font-size:30px}
+header p{color:#aab8d0}
+main{max-width:950px;margin:auto;padding:20px}
+.panel{
+ background:#151f36;
+ padding:22px;
+ border:1px solid #293b5c;
+ border-radius:18px;
+ margin-bottom:18px;
+}
+h2{margin-top:0}
+button{
+ border:0;
+ border-radius:12px;
+ padding:14px 18px;
+ font-size:15px;
+ font-weight:bold;
+ cursor:pointer;
+ background:#237de5;
+ color:white;
+ transition:.2s;
+}
+button:hover{filter:brightness(1.2)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.levels,.quizgrid{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:12px;
+}
+.level{
+ min-height:110px;
+ background:#202e49;
+ border:2px solid transparent;
+}
+.level.selected{border-color:#55d6ff;background:#183c59}
+.level strong{display:block;font-size:21px;margin-bottom:8px}
+.quizgrid{grid-template-columns:repeat(2,1fr)}
+.quizcard{
+ background:#202e49;
+ text-align:left;
+ border:1px solid #344968;
+ min-height:100px;
+}
+.quizcard span{display:block;font-size:12px;color:#b9c9e2;margin-top:8px}
+.hidden{display:none!important}
+.topline{
+ display:flex;
+ justify-content:space-between;
+ gap:10px;
+ flex-wrap:wrap;
+ color:#aab8d0;
+ margin-bottom:14px;
+}
+.progress{
+ height:9px;
+ background:#293653;
+ border-radius:20px;
+ overflow:hidden;
+ margin:15px 0;
+}
+.progress div{
+ height:100%;
+ width:0%;
+ background:#55d6ff;
+ transition:.3s;
+}
+.question{font-size:22px;line-height:1.4}
+.answers{display:grid;gap:10px;margin-top:20px}
+.answer{
+ display:block;
+ width:100%;
+ text-align:left;
+ background:#202e49;
+ border:2px solid #344968;
+}
+.answer.chosen{border-color:#55d6ff;background:#173c59}
+input[type=text]{
+ width:100%;
+ padding:16px;
+ background:#0b1020;
+ border:2px solid #344968;
+ color:white;
+ border-radius:12px;
+ font-size:17px;
+ margin:15px 0;
+}
+.actions{
+ display:flex;
+ flex-wrap:wrap;
+ gap:10px;
+ margin-top:20px;
+}
+.feedback{
+ padding:15px;
+ margin-top:18px;
+ border-radius:12px;
+ background:#253652;
+ line-height:1.6;
+}
+.good{border:1px solid #22c55e}
+.bad{border:1px solid #ef4444}
+.muted{color:#aab8d0}
+.score{
+ font-size:42px;
+ color:#55d6ff;
+ font-weight:bold;
+}
+footer{text-align:center;padding:25px;color:#8291aa}
+@media(max-width:600px){
+ main{padding:12px}
+ .levels{grid-template-columns:1fr}
+ .quizgrid{grid-template-columns:1fr}
+ .panel{padding:17px}
+ .question{font-size:19px}
+ button{padding:13px}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <h1>🌍 GEO QUIZ</h1>
+ <p>Der Geografie-Trainer für Klasse 7</p>
+</header>
+
+<main>
+
+<section id="start" class="panel">
+ <h2>Willkommen beim GEO QUIZ!</h2>
+ <p class="muted">Wähle zuerst deinen Schwierigkeitsgrad.</p>
+
+ <div class="levels">
+  <button class="level" onclick="chooseLevel('noob',this)">
+   <strong>🟢 NOOB</strong>
+   Einfach · Mit Tipps
+  </button>
+  <button class="level" onclick="chooseLevel('pro',this)">
+   <strong>🔵 PRO</strong>
+   Normal · Ohne Tipps
+  </button>
+  <button class="level" onclick="chooseLevel('hacker',this)">
+   <strong>🔴 HACKER</strong>
+   Schwer · Extra Punkte
+  </button>
+ </div>
+ <p id="levelInfo" class="muted">Noch keinen Schwierigkeitsgrad ausgewählt.</p>
+ <button id="continueBtn" onclick="showQuizzes()" disabled>
+  Weiter zu den Quizzen →
+ </button>
+</section>
+
+<section id="selection" class="hidden">
+ <div class="panel">
+  <h2>📚 Wähle dein Quiz</h2>
+  <p class="muted">Du kannst jedes Quiz einzeln spielen.</p>
+  <div id="quizList" class="quizgrid"></div>
+ </div>
+</section>
+
+<section id="game" class="hidden">
+ <div class="panel">
+  <div class="topline">
+   <span id="quizTitle"></span>
+   <span id="questionNumber"></span>
+   <span id="points"></span>
+  </div>
+  <div class="progress"><div id="progressBar"></div></div>
+  <h2 id="questionText" class="question"></h2>
+  <p id="questionHint" class="muted"></p>
+  <div id="answerArea" class="answers"></div>
+  <div id="feedback" class="feedback hidden"></div>
+  <div class="actions">
+   <button id="checkBtn" onclick="checkAnswer()">Antwort prüfen ✓</button>
+   <button id="nextBtn" onclick="nextQuestion()" class="hidden">Weiter →</button>
+   <button onclick="backToQuizzes()" style="background:#45546d">Abbrechen</button>
+  </div>
+ </div>
+</section>
+
+<section id="result" class="hidden">
+ <div class="panel" style="text-align:center">
+  <h2>🏆 Quiz abgeschlossen!</h2>
+  <div class="score" id="finalScore"></div>
+  <p id="finalText"></p>
+  <p id="finalDetails" class="muted"></p>
+  <div class="actions" style="justify-content:center">
+   <button onclick="restartQuiz()">Nochmal spielen ↻</button>
+   <button onclick="backToQuizzes()">Andere Quizze</button>
+  </div>
+ </div>
+</section>
+
+</main>
+
+<footer>GEO QUIZ · Lernen kann auch Spaß machen 🌍</footer>
+<script src="app.js"></script>
+</body>
+</html>
